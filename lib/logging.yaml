@@ -1,0 +1,21 @@
+version: '3'
+
+tasks:
+  cache-logs:
+    summary: |
+      Tail or show the last N lines of the squid cache logs
+
+      Usage:
+        task cache-logs
+        task cache-logs TAIL=true
+        task cache-logs NUM_LINES=10
+        task cache-logs NUM_LINES=10 TAIL=true
+    requires:
+      vars: [ NUM_LINES, TAIL ]
+    cmds:
+      - >-
+        {{- if .TAIL }}
+        sudo tail{{ if .NUM_LINES }} -n {{ .NUM_LINES }}{{ end }} -f /var/log/squid/access.log | grep --line-buffered --color -E 'TCP_HIT|TCP_MISS|TCP_REFRESH'
+        {{ else }}
+        sudo tail -n {{ .NUM_LINES }} /var/log/squid/access.log | grep --line-buffered --color -E 'TCP_HIT|TCP_MISS|TCP_REFRESH'
+        {{- end }}

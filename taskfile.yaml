@@ -1,0 +1,43 @@
+version: '3'
+
+includes:
+  build: lib/build.yaml
+  logging: lib/logging.yaml
+
+vars:
+  COMMIT_ID:
+    sh: 'git rev-parse --short=auto HEAD'
+  IMAGES:
+    - CONTAINER_FILE: 'Fedora43.Containerfile'
+      CONTEXT: './context'
+      LOG: 'fedora43-wsl-build-{{ now | date "2006-01-02_1504" }}.log'
+      TAG: fedora43-wsl:{{ now | date "2006.01.02" }}
+      ARCHIVE: dist/fedora43-wsl.tar
+      SHA256SUM: dist/fedora43-wsl.tar.gz
+
+tasks:
+  default:
+    - task --list-all
+
+  build:
+    desc: 'build images'
+    cmds:
+    - |
+      if [ ! -d dist ]; then
+        mkdir -p dist
+      fi
+      if [ -f dist/checksums.txt ]; then
+        rm -f dist/checksums.txt
+      fi
+    - for: {  var: IMAGES, as: IMAGE }
+      task: build:image
+      vars:
+        CONTAINER_FILE: '{{ .IMAGE.CONTAINER_FILE }}'
+        CONTEXT: '{{ .IMAGE.CONTEXT }}'
+        TAG: '{{ .IMAGE.TAG }}'
+        LOG: '{{ .IMAGE.LOG }}'
+        GZIP: '{{ .IMAGE.GZIP }}'
+        ARCHIVE: '{{ .IMAGE.SHA256SUM }}'
+
+  release:
+    - task: build
