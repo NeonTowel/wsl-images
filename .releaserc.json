@@ -1,6 +1,20 @@
 {
   "plugins": [
-    "@semantic-release/commit-analyzer",
+    [
+      "@semantic-release/commit-analyzer",
+      {
+        "preset": "conventionalcommits",
+        "releaseRules": [
+          { "type": "docs", "release": "patch" },
+          { "type": "chore", "release": "patch" },
+          { "type": "refactor", "release": "minor" },
+          { "type": "feat", "release": "minor" }
+        ],
+        "parserOpts": {
+          "noteKeywords": ["BREAKING CHANGE", "BREAKING CHANGES"]
+        }
+      }
+    ],
     [
       "@semantic-release/release-notes-generator", {
         "preset": "conventionalcommits",
@@ -8,7 +22,7 @@
           "types": [
             {"type": "feat", "section": "🎉 New Features"},
             {"type": "fix", "section": "🐛 Bug Fixes"},
-            {"type": "perf", "section": "⚡ Performance Improvements"},
+            {"type": "refactor", "section": "♻️ Improvements"},
             {"type": "deps", "section": "📦 Dependency Updates"},
             {"type": "docs", "section": "📚 Documentation", "hidden": false},
             {"type": "chore", "section": "🔧 Maintenance", "hidden": false}
@@ -25,6 +39,8 @@
     [
       "@semantic-release/github",
       {
+        "successComment": false,
+        "failComment": false,
         "assets": [
           { "path": "dist/fedora-43.wsl", "label": "Fedora WSL Image" },
           { "path": "dist/fedora-43.wsl.sha256", "label": "Fedora WSL Image Checksum" },

@@ -92,4 +92,7 @@ tasks:
         if [ -n "{{ .GH_AUTH_TOKEN }}" ]; then
           export GITHUB_TOKEN={{ .GH_AUTH_TOKEN }}
         fi
-        bunx --package semantic-release --package @semantic-release/changelog semantic-release --dry-run --debug
+        npx -y \
+          --package @semantic-release/changelog \
+          --package conventional-changelog-conventionalcommits \
+          semantic-release --dry-run --debug
