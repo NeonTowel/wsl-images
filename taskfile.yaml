@@ -94,5 +94,6 @@ tasks:
         fi
         npx -y \
           --package @semantic-release/changelog \
+          --package @semantic-release/git \
           --package conventional-changelog-conventionalcommits \
-          semantic-release{{ if (or .DEBUG .DRYRUN) }} --dry-run --debug{{ else }} --ci{{ end }}
+          semantic-release{{ if (or .DEBUG .DRYRUN) }} --dry-run --debug{{ else }} --no-ci{{ end }}

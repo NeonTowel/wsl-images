@@ -36,15 +36,16 @@
         "changelogTitle": "# Changelog\n\nAll notable changes to this project will be documented in this file."
       }
     ],
+    "@semantic-release/git",
     [
       "@semantic-release/github",
       {
         "successComment": false,
         "failComment": false,
         "assets": [
-          { "path": "dist/fedora-43.wsl", "label": "Fedora WSL Image" },
-          { "path": "dist/fedora-43.wsl.sha256", "label": "Fedora WSL Image Checksum" },
-          { "path": "dist/checksums.txt", "label": "Checksums" }
+          { "path": "dist/fedora-43.wsl" },
+          { "path": "dist/fedora-43.wsl.sha256" },
+          { "path": "dist/checksums.txt" }
         ]
       }
     ]
