@@ -1,6 +1,11 @@
 # syntax=docker/dockerfile:1
 FROM fedora:43
 
+ARG USER_NAME=developer
+ARG WORKDIR=/tmp/install
+ENV USER_NAME=$USER_NAME
+ENV WORKDIR=$WORKDIR
+
 RUN dnf update -y && \
     dnf install -y --nodocs --setopt=install_weak_deps=False \
       sudo \
@@ -14,39 +19,31 @@ RUN dnf update -y && \
       awk \
       socat \
       procps \
-      zsh && \
+      jq \
+      zsh \
+      python3-pip \
+      podman && \
     dnf clean all && \
     rm -rf /var/cache/dnf /var/log/dnf* /var/log/yum* /tmp/* /var/tmp/*
-
-ARG USER_NAME=developer
-ARG WORKDIR=/tmp/install
-ENV USER_NAME=$USER_NAME
-ENV WORKDIR=$WORKDIR
 
 WORKDIR $WORKDIR
 
 # Copy scripts and install
 COPY --chmod=755 scripts/base/*.sh ./
-
-RUN ./cli.sh && \
-  ./components.sh && \
-  ./user.sh && \
-  chown -R $USER_NAME:$USER_NAME $WORKDIR
+RUN ./user.sh
 
 USER $USER_NAME
 
 # Copy Oh-My-Taskfiles scripts and install
 COPY --chown=$USER_NAME:$USER_NAME --chmod=755 scripts/omt/*.sh ./
-RUN ./omt.sh
-RUN ./omt-languages.sh
-RUN ./omt-tools.sh
-RUN ./omt-apps.sh
+RUN ./omt.sh && \
+    ./omt-tools.sh && \
+    ./omt-languages.sh && \
+    ./omt-apps.sh
 
-# finalize and clean up
 USER root
-RUN chown -R $USER_NAME:$USER_NAME /home/$USER_NAME && \
-    usermod -s /bin/zsh $USER_NAME && \
-    dnf clean all  && \
+
+RUN dnf clean all && \
     rm -rf /var/cache/dnf \
           /tmp/* /var/tmp/* \
           /root/.cache \
@@ -58,7 +55,7 @@ RUN chown -R $USER_NAME:$USER_NAME /home/$USER_NAME && \
           /usr/share/locale \
           /usr/lib/python*/test \
           /usr/lib/python*/unittest \
-          /usr/share/i18n/locales  && \
+          /usr/share/i18n/locales && \
     find / -name "*.pyc" -delete 2>/dev/null && \
     find / -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null; true
 
