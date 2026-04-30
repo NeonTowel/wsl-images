@@ -95,4 +95,4 @@ tasks:
         npx -y \
           --package @semantic-release/changelog \
           --package conventional-changelog-conventionalcommits \
-          semantic-release --dry-run --debug
+          semantic-release{{ if (or .DEBUG .DRYRUN) }} --dry-run --debug{{ else }} --ci{{ end }}
