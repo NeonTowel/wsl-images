@@ -1,0 +1,46 @@
+version: '3'
+
+tasks:
+  image:
+    internal: true
+    requires:
+      vars:
+        - BLUEPRINT
+        - OUTPUT_DIR
+        - WSL_FILE
+        - DIST_FILE
+    env:
+      HTTP_PROXY: http://localhost:3128
+      HTTPS_PROXY: http://localhost:3128
+      NO_PROXY: localhost,127.0.0.1,host.containers.internal,*.internal,*.local
+    cmds:
+    # - |
+    #   if [ -d dist/{{ .OUTPUT_DIR }} ]; then
+    #     rm -fr dist/{{ .OUTPUT_DIR }}
+    #   fi
+    #   mkdir -p {dist,cache}
+    # - sudo podman run --privileged --network=host
+    #     --volume ./dist:/output
+    #     --volume ./cache:/var/cache/image-builder/store
+    #     --volume ./{{ .BLUEPRINT }}:/{{ .BLUEPRINT }}
+    #     --volume /etc/pki/ca-trust:/etc/pki/ca-trust
+    #     ghcr.io/osbuild/image-builder-cli:latest
+    #     build wsl
+    #     --blueprint /{{ .BLUEPRINT }}
+    #     --progress term
+    #     --output-dir {{ .OUTPUT_DIR }}
+    # - sudo chown -R $(whoami):$(whoami) ./dist
+    - |
+      if [ -f {{ .WSL_FILE }} ]; then
+        mv {{ .WSL_FILE }} {{ .DIST_FILE }}
+      fi
+    - |
+      {{- if .GZIP }}
+      gzip {{ .GZIP }}
+      {{- end }}
+    - |
+      {{- if .SHA256SUM }}
+      cd dist
+      sha256sum {{ .SHA256SUM }} > {{ .SHA256SUM }}.sha256
+      cat {{ .SHA256SUM }}.sha256 >> checksums.txt
+      {{- end }}

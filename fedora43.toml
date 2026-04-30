@@ -1,0 +1,198 @@
+name = "fedora43"
+description = "Fedora 43 WSL image"
+version = "1.0.0"
+distro = "fedora-43"
+
+packages = [
+    { name = "sudo" },
+    { name = "iputils" },
+    { name = "iproute" },
+    { name = "bind-utils" },
+    { name = "ripgrep" },
+    { name = "htop" },
+    { name = "btop" },
+    { name = "helix" },
+    { name = "file" },
+    { name = "git" },
+    { name = "gcc" },
+    { name = "curl" },
+    { name = "wget" },
+    { name = "vim" },
+    { name = "fontconfig" },
+    { name = "unzip" },
+    { name = "gawk" },
+    { name = "socat" },
+    { name = "procps" },
+    { name = "jq" },
+    { name = "zsh" },
+    { name = "python3-pip" },
+    { name = "podman" },
+]
+
+[customizations]
+hostname = "dev"
+
+[customizations.timezone]
+timezone = "Europe/Helsinki"
+
+[customizations.locale]
+languages = ["fi_FI.UTF-8"]
+keyboard = "fi"
+
+[[customizations.user]]
+name = "developer"
+password = "developer"
+groups = ["wheel"]
+uid = 1000
+shell = "/usr/bin/zsh"
+
+[[customizations.files]]
+path = "/etc/sudoers.d/developer"
+mode = "0440"
+data = """
+developer ALL=(ALL) NOPASSWD: ALL
+"""
+
+[[customizations.files]]
+path = "/etc/systemd/system/wsl-root-optimize.service"
+data = """
+[Unit]
+Description=Optimize WSL2 Ext4 Root Mount
+DefaultDependencies=no
+After=local-fs.target
+
+[Service]
+Type=oneshot
+# Remount the root filesystem with our optimized IO parameters
+ExecStart=/bin/mount -o remount,rw,noatime,nodiratime,commit=60,discard,errors=remount-ro,data=ordered /dev/sdd /
+
+[Install]
+WantedBy=multi-user.target
+"""
+
+[[customizations.files]]
+path = "/etc/wsl.conf"
+data = """
+[boot]
+systemd=true
+
+[user]
+default=developer
+
+[automount]
+enabled=true
+
+[interop]
+enabled=true
+appendWindowsPath=false
+"""
+
+[[customizations.files]]
+path = "/etc/sysctl.d/99-wsl-performance.conf"
+data = """
+# --- Memory & Swap ---
+vm.swappiness=40
+vm.vfs_cache_pressure=50
+
+# --- File I/O Optimization ---
+vm.dirty_background_ratio=3
+vm.dirty_ratio=10
+
+# --- Filesystem Watchers ---
+fs.inotify.max_user_watches=524288
+fs.inotify.max_user_instances=8192
+
+# --- Network Optimization ---
+net.ipv4.tcp_tw_reuse=1
+net.core.somaxconn=65535
+
+# Increase ephemeral port range to prevent port exhaustion during heavy concurrent network pulls (Docker, NPM, Cargo)
+net.ipv4.ip_local_port_range=1024 65535
+# Expand read/write buffers for the Mirrored Network hypervisor bridge.
+net.core.rmem_max=2500000
+net.core.wmem_max=2500000
+"""
+
+[[customizations.directories]]
+path = "/etc/systemd/journald.conf.d"
+ensure_parents = false
+
+[[customizations.files]]
+path = "/etc/systemd/journald.conf.d/wsl-limit.conf"
+data = """
+[Journal]
+SystemMaxUse=100M
+RuntimeMaxUse=50M
+"""
+
+# First boot setup
+[[customizations.files]]
+path = "/usr/local/bin/setup.sh"
+mode = "0755"
+data = """
+#!/bin/bash
+chmod 4755 /usr/sbin/newuidmap
+chmod 4755 /usr/sbin/newgidmap
+"""
+
+[[customizations.files]]
+path = "/usr/local/bin/user-setup.sh"
+mode = "0755"
+data = """
+#!/bin/bash
+# Add oh my taskfiles and install tools
+sh -c "$(curl --location https://raw.githubusercontent.com/NeonTowel/oh-my-taskfiles/refs/heads/main/install.sh)"
+
+export PATH=/home/developer/bin:$PATH
+
+task --version
+
+# Install omt binary release, that supersedes the shell alias
+task -d "/home/developer/.omt" tools:omt:install
+"""
+
+[[customizations.files]]
+path = "/etc/systemd/system/first-boot-setup.service"
+data = """
+[Unit]
+Description=First boot setup
+After=network-online.target systemd-resolved.service
+Wants=network-online.target
+ConditionPathExists=!/var/lib/first-boot-done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/setup.sh
+ExecStartPost=/usr/bin/touch /var/lib/first-boot-done
+ExecStartPost=/usr/bin/rm -f /usr/local/bin/setup.sh
+ExecStartPost=/usr/bin/systemctl disable first-boot-setup.service
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+"""
+
+[[customizations.files]]
+path = "/etc/systemd/system/user-setup.service"
+data = """
+[Unit]
+Description=User tool installation
+After=network-online.target first-boot-setup.service
+Requires=first-boot-setup.service
+ConditionPathExists=!/var/lib/user-setup-done
+
+[Service]
+Type=oneshot
+User=developer
+ExecStart=/usr/local/bin/user-setup.sh
+ExecStartPost=/usr/bin/touch /var/lib/user-setup-done
+ExecStartPost=/usr/bin/rm -f /usr/local/bin/user-setup.sh
+ExecStartPost=/usr/bin/systemctl disable user-setup.service
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+"""
+
+[customizations.services]
+enabled = ["wsl-root-optimize", "podman.socket", "first-boot-setup"]

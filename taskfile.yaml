@@ -2,6 +2,7 @@ version: '3'
 
 includes:
   build: lib/build.yaml
+  osbuild: lib/osbuild.yaml
   logging: lib/logging.yaml
 
 vars:
@@ -9,18 +10,22 @@ vars:
     sh: 'git rev-parse --short=auto HEAD'
   IMAGES:
     - CONTAINER_FILE: 'Fedora43.Containerfile'
+      BLUEPRINT: 'fedora43.toml'
+      OUTPUT_DIR: fedora-43-wsl
+      WSL_FILE: 'dist/fedora-43-wsl/fedora-43-generic-wsl-x86_64.wsl'
       CONTEXT: './context'
-      LOG: 'fedora43-wsl-build-{{ now | date "2006-01-02_1504" }}.log'
+      #LOG: 'fedora43-wsl-build-{{ now | date "2006-01-02_1504" }}.log'
       TAG: fedora43-wsl:{{ now | date "2006.01.02" }}
-      ARCHIVE: dist/fedora43-wsl.tar
-      SHA256SUM: dist/fedora43-wsl.tar.gz
+      DIST_FILE: 'fedora-43.wsl'
+      #GZIP: 'dist/fedora-43.wsl'
+      SHA256SUM: 'fedora-43.wsl'
 
 tasks:
   default:
     - task --list-all
 
-  build:
-    desc: 'build images'
+  build:container:
+    desc: 'build images using podman'
     cmds:
     - |
       if [ ! -d dist ]; then
@@ -39,5 +44,52 @@ tasks:
         GZIP: '{{ .IMAGE.GZIP }}'
         ARCHIVE: '{{ .IMAGE.SHA256SUM }}'
 
+  build:osbuild:
+    desc: 'build images using osbuild'
+    cmds:
+    - |
+      if [ ! -d dist ]; then
+        mkdir -p dist
+      fi
+      if [ -f dist/checksums.txt ]; then
+        rm -f dist/checksums.txt
+      fi
+    - for: {  var: IMAGES, as: IMAGE }
+      task: osbuild:image
+      vars:
+        BLUEPRINT: '{{ .IMAGE.BLUEPRINT }}'
+        OUTPUT_DIR: '{{ .IMAGE.OUTPUT_DIR }}'
+        GZIP: '{{ .IMAGE.GZIP }}'
+        SHA256SUM: '{{ .IMAGE.SHA256SUM }}'
+        ARCHIVE: '{{ .IMAGE.ARCHIVE }}'
+        WSL_FILE: '{{ .IMAGE.WSL_FILE }}'
+        DIST_FILE: '{{ .IMAGE.DIST_FILE }}'
+
   release:
-    - task: build
+    vars:
+      GH_AUTH_TOKEN_SH:
+        sh: |
+          if [ -f ~/.config/gh/hosts.yml ]; then
+            grep oauth_token ~/.config/gh/hosts.yml | head -n 1 | xargs
+          else
+            echo ""
+          fi
+      GH_AUTH_TOKEN_YAML:
+        ref: 'fromYaml .GH_AUTH_TOKEN_SH'
+      GH_AUTH_TOKEN:
+        sh: |
+          {{- if (and
+            .GH_AUTH_TOKEN_YAML
+            (gt (len .GH_AUTH_TOKEN_YAML) 0)
+            (hasKey .GH_AUTH_TOKEN_YAML "oauth_token")
+          ) }}echo {{ .GH_AUTH_TOKEN_YAML.oauth_token }}
+          {{ else }}
+            echo ""
+          {{- end }}
+    silent: true
+    cmds:
+      - |
+        if [ -n "{{ .GH_AUTH_TOKEN }}" ]; then
+          export GITHUB_TOKEN={{ .GH_AUTH_TOKEN }}
+        fi
+        bunx --package semantic-release --package @semantic-release/changelog semantic-release --dry-run --debug
