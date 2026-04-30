@@ -10,40 +10,18 @@ tasks:
         - TAG
         - LOG
         - ARCHIVE
-    vars:
-      GH_CONFIG_SH:
-        sh: |
-          if [ -f ~/.config/gh/hosts.yml ]; then
-            grep oauth_token ~/.config/gh/hosts.yml | head -n 1 | xargs
-          else
-            echo ""
-          fi
-      GH_CONFIG_YAML:
-        ref: 'fromYaml .GH_CONFIG_SH'
-      GH_AUTH_TOKEN:
-        sh: |
-          {{- if (and
-            .GH_CONFIG_YAML
-            (gt (len .GH_CONFIG_YAML) 0)
-            (hasKey .GH_CONFIG_YAML "oauth_token")
-          ) }}
-          echo "{{ .GH_CONFIG_YAML.oauth_token }}"
-          {{- else }}
-          echo ""
-          {{- end }}
     cmds:
     - podman build
-        --volume /etc/pki/ca-trust:/etc/pki/ca-trust:ro
-        {{ if .GH_AUTH_TOKEN }}--build-arg DRA_GITHUB_TOKEN={{ .GH_AUTH_TOKEN }}{{ end }}
+        --volume /etc/pki/ca-trust:/etc/pki/ca-trust
         --file {{ .CONTAINER_FILE }}
         --tag "{{ .TAG }}"
         --squash-all
-        {{ .CONTEXT }}
-        2>&1 | tee {{ .LOG }}
+        {{ .CONTEXT }} {{ if .LOG }}
+        2>&1 | tee {{ .LOG }}{{ end }}
     - podman save
         --output {{ .ARCHIVE }}
-        "{{ .TAG }}"
-        2>&1 | tee {{ .LOG }}
+        "{{ .TAG }}"{{ if .LOG }}
+        2>&1 | tee -a {{ .LOG }}{{ end }}
     - |
       {{- if .GZIP }}
       gzip {{ .GZIP }}
