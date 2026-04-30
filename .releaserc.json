@@ -26,8 +26,9 @@
       "@semantic-release/github",
       {
         "assets": [
-          { "path": "fedora-wsl.tar.gz", "label": "Fedora WSL Image" },
-          { "path": "fedora-wsl.tar.gz.sha256", "label": "Fedora WSL Image Checksum" }
+          { "path": "dist/fedora-43.wsl", "label": "Fedora WSL Image" },
+          { "path": "dist/fedora-43.wsl.sha256", "label": "Fedora WSL Image Checksum" },
+          { "path": "dist/checksums.txt", "label": "Checksums" }
         ]
       }
     ]
