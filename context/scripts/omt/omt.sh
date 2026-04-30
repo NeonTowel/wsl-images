@@ -11,17 +11,6 @@ fi
 # Add oh my taskfiles and install tools
 sh -c "$(curl --location https://raw.githubusercontent.com/NeonTowel/oh-my-taskfiles/refs/heads/main/install.sh)"
 
-tee -a /home/$USER_NAME/.bashrc << 'EOF'
-
-# Custom environment variables and aliases
-alias omt='task -d $HOME/.omt'
-export PATH=$HOME/bin:$PATH
-EOF
-
-# Setup omt alias and path for build
-omt() {
-  task -d "/home/$USER_NAME/.omt" "$@"
-}
 export PATH=/home/$USER_NAME/bin:$PATH
 
 task --version

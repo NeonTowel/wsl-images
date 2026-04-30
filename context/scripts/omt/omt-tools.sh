@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Exit immediately if a command exits with a non-zero status
-#set -e
+set -e
 
 if [ "$(whoami)" != "$USER_NAME" ]; then
   echo "This script must be run as $USER_NAME user during container build."
@@ -10,9 +10,11 @@ fi
 
 export PATH=/home/$USER_NAME/bin:$PATH
 
+omt update
+
 # Install tools
 echo "Installing 7zip..."
-omt tools:7zip:install
+omt tools:7zip:install -v
 
 echo "Installing gum..."
 omt tools:gum:install
@@ -44,8 +46,8 @@ omt tools:az:install
 echo "Installing azd..."
 omt tools:azd:install
 
-echo "Installing gcloud..."
-omt tools:gcloud:install
+#echo "Installing gcloud..."
+#omt tools:gcloud:install
 
 echo "Installing awesome-git..."
 omt tools:awesome-git:install
@@ -62,10 +64,10 @@ omt tools:k8s:install
 echo "Installing difft..."
 omt tools:difft:install
 
-echo "Cleaning up..."
-source "$HOME/google-cloud-sdk/path.bash.inc"
-rm -rf /home/$USER_NAME/google-cloud-sdk/.install \
-       /home/$USER_NAME/google-cloud-sdk/data/cli \
+#echo "Cleaning up..."
+#source "$HOME/google-cloud-sdk/path.bash.inc"
+#rm -rf /home/$USER_NAME/google-cloud-sdk/.install \
+#       /home/$USER_NAME/google-cloud-sdk/data/cli \
 
 echo "Tools configuration completed successfully for the $USER_NAME user."
 
